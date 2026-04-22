@@ -3,7 +3,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi;
+using Microsoft.OpenApi.Models;
 using Products.Application.Constants;
 using Products.Infrastructure.Auth;
 
@@ -69,19 +69,25 @@ public static class ServiceCollectionExtensions
                 Description = ApiInfo.SwaggerDocDescription
             });
 
-            options.AddSecurityDefinition(BearerScheme, new OpenApiSecurityScheme
+            var bearerScheme = new OpenApiSecurityScheme
             {
                 Name = AuthConstants.AuthorizationHeader,
                 Type = SecuritySchemeType.Http,
                 Scheme = AuthConstants.BearerSchemeLower,
                 BearerFormat = AuthConstants.JwtBearerFormat,
                 In = ParameterLocation.Header,
-                Description = SwaggerBearerDescription
-            });
+                Description = SwaggerBearerDescription,
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = BearerScheme
+                }
+            };
 
-            options.AddSecurityRequirement(_ => new OpenApiSecurityRequirement
+            options.AddSecurityDefinition(BearerScheme, bearerScheme);
+            options.AddSecurityRequirement(new OpenApiSecurityRequirement
             {
-                [new OpenApiSecuritySchemeReference(BearerScheme)] = new List<string>()
+                [bearerScheme] = Array.Empty<string>()
             });
         });
 

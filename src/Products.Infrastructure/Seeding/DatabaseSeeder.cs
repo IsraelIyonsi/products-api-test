@@ -13,22 +13,32 @@ public static class DatabaseSeeder
     public const string DemoReaderUsername = "reader";
     public const string DemoReaderPassword = "Reader#123";
 
+    private static readonly SemaphoreSlim SeedLock = new(1, 1);
+
     public static async Task SeedAsync(AppDbContext context, IPasswordHasher hasher, CancellationToken cancellationToken = default)
     {
-        await context.Database.MigrateAsync(cancellationToken);
-
-        await SeedUserIfMissingAsync(context, hasher, DemoAdminUsername, DemoAdminPassword, UserRole.Admin, cancellationToken);
-        await SeedUserIfMissingAsync(context, hasher, DemoReaderUsername, DemoReaderPassword, UserRole.Reader, cancellationToken);
-
-        if (!await context.Products.AnyAsync(cancellationToken))
+        await SeedLock.WaitAsync(cancellationToken);
+        try
         {
-            context.Products.AddRange(
-                new Product("Aurora Desk Lamp", "White", 49.99m),
-                new Product("Helios Chair", "Black", 229.00m),
-                new Product("Meridian Rug", "Red", 189.50m),
-                new Product("Nova Wall Clock", "White", 34.75m),
-                new Product("Orion Bookshelf", "Oak", 359.00m));
-            await context.SaveChangesAsync(cancellationToken);
+            await context.Database.MigrateAsync(cancellationToken);
+
+            await SeedUserIfMissingAsync(context, hasher, DemoAdminUsername, DemoAdminPassword, UserRole.Admin, cancellationToken);
+            await SeedUserIfMissingAsync(context, hasher, DemoReaderUsername, DemoReaderPassword, UserRole.Reader, cancellationToken);
+
+            if (!await context.Products.AnyAsync(cancellationToken))
+            {
+                context.Products.AddRange(
+                    new Product("Aurora Desk Lamp", "White", 49.99m),
+                    new Product("Helios Chair", "Black", 229.00m),
+                    new Product("Meridian Rug", "Red", 189.50m),
+                    new Product("Nova Wall Clock", "White", 34.75m),
+                    new Product("Orion Bookshelf", "Oak", 359.00m));
+                await context.SaveChangesAsync(cancellationToken);
+            }
+        }
+        finally
+        {
+            SeedLock.Release();
         }
     }
 
@@ -45,7 +55,18 @@ public static class DatabaseSeeder
             return;
         }
 
-        context.Users.Add(new User(username, hasher.Hash(password), role));
-        await context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            context.Users.Add(new User(username, hasher.Hash(password), role));
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            context.ChangeTracker.Clear();
+            if (!await context.Users.AnyAsync(u => u.Username == username, cancellationToken))
+            {
+                throw;
+            }
+        }
     }
 }
