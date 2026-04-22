@@ -1,0 +1,41 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: src/Products.Api/Dockerfile
+    image: products-api:local
+    container_name: products-api
+    ports:
+      - "5113:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__ProductsDb: "Data Source=/data/products.db"
+      Jwt__Key: "docker-compose-dev-signing-key-min-32-bytes-okay"
+      Jwt__Issuer: "products-api"
+      Jwt__Audience: "products-api-clients"
+      Jwt__AccessTokenMinutes: "60"
+      Client__AllowedOrigins__0: "http://localhost:5173"
+    volumes:
+      - products_db:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:5113
+    image: products-client:local
+    container_name: products-client
+    ports:
+      - "5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  products_db:

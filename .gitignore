@@ -1,0 +1,58 @@
+## .NET
+bin/
+obj/
+out/
+*.user
+*.suo
+*.vsidx
+.vs/
+.vscode/
+.idea/
+*.DotSettings.user
+
+## EF / SQLite
+*.db
+*.db-shm
+*.db-wal
+**/App_Data/*.mdf
+**/App_Data/*.ldf
+
+## Build artefacts
+*.log
+*.tlog
+*.trx
+TestResults/
+coverage/
+*.coverage
+*.opencover.xml
+*.lcov
+*.dcvr
+BenchmarkDotNet.Artifacts/
+
+## Node / Vite
+node_modules/
+dist/
+.vite/
+.parcel-cache/
+*.tsbuildinfo
+
+## Stray tsc emit next to .ts sources (should not be committed; Vite owns transpile)
+client/*.js
+!client/postcss.config.js
+!client/tailwind.config.js
+!client/eslint.config.js
+
+## Env
+.env
+.env.local
+.env.*.local
+
+## OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+## Tooling
+.cache/
+.turbo/
+.eslintcache
